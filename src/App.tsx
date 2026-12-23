@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { Layout } from '@/components/layout/Layout'
 import { GainsTracker } from '@/pages/GainsTracker'
+import { Groups } from '@/pages/Groups'
 import { Test } from './Test'
 
 function App() {
@@ -17,6 +18,7 @@ function App() {
       <Routes>
         <Route path="/" element={<GainsTracker />} />
         <Route path="/gains" element={<Navigate to="/" replace />} />
+        <Route path="/groups" element={<Groups />} />
         <Route path="/test" element={<Test />} />
         {/* Redirect all other routes to main page */}
         <Route path="*" element={<Navigate to="/" replace />} />

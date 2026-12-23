@@ -13,11 +13,18 @@ import type {
   GetLatestDeltaResponse,
   GetDeltaIntervalResponse,
   GetDeltaSummaryResponse,
-  GetSnapshotWithDeltasResponse
+  GetSnapshotWithDeltasResponse,
+  GetAllGroupsResponse,
+  Group,
+  GetGroupRankHistoryResponse,
+  GroupRankPoint,
+  GetGroupProgressResponse,
+  GroupProgress,
+  GetGroupGoalsResponse,
+  GroupGoal
 } from '@/types/api';
 import { decodeBinaryDeltaResponse } from './binaryProtocol';
 
-// Always use the public API URL
 const API_BASE_URL = 'https://api.hazelmere.xyz';
 
 export interface ApiError {
@@ -28,14 +35,12 @@ export interface ApiError {
 
 export class HazelmereApiClient {
   private baseUrl: string;
-  // Track in-flight requests to deduplicate concurrent identical requests
   private inFlightRequests: Map<string, Promise<GetSnapshotIntervalResponse>> = new Map();
 
   constructor(baseUrl: string = API_BASE_URL) {
     this.baseUrl = baseUrl;
   }
 
-  // Generate a cache key for interval requests
   private getIntervalCacheKey(
     userId: string,
     startTime: Date,
@@ -144,13 +149,11 @@ export class HazelmereApiClient {
   ): Promise<GetSnapshotIntervalResponse> {
     const cacheKey = this.getIntervalCacheKey(userId, startTime, endTime, aggregationWindow);
 
-    // Check if there's already an in-flight request for the same parameters
     const inFlight = this.inFlightRequests.get(cacheKey);
     if (inFlight) {
       return inFlight;
     }
 
-    // Create the request promise
     const requestPromise = (async () => {
       try {
         const request: GetSnapshotIntervalRequest = {
@@ -179,12 +182,10 @@ export class HazelmereApiClient {
         console.error('Failed to fetch snapshot interval:', { userId, startTime, endTime, aggregationWindow }, error);
         throw error;
       } finally {
-        // Remove from in-flight requests when done (success or error)
         this.inFlightRequests.delete(cacheKey);
       }
     })();
 
-    // Store the promise for deduplication
     this.inFlightRequests.set(cacheKey, requestPromise);
 
     return requestPromise;
@@ -201,7 +202,6 @@ export class HazelmereApiClient {
 
       const data = await this.handleResponse<GetAllUsersResponse>(response);
       
-      // Extract users array from response
       if (data && Array.isArray(data.users)) {
         return data.users;
       }
@@ -213,18 +213,14 @@ export class HazelmereApiClient {
     }
   }
 
-  // Health check endpoint - try a simple endpoint to test API connectivity
   async healthCheck(): Promise<boolean> {
     try {
-      // Try to make a simple request to test API connectivity
-      // Since health endpoint might not exist, we'll try the base URL
       await fetch(`${this.baseUrl}/health`, {
         method: 'GET',
         headers: {
           'Accept': 'application/json',
         },
       });
-      // Accept any response that's not a network error
       return true;
     } catch (error) {
       console.error('Health check failed:', error);
@@ -348,6 +344,60 @@ export class HazelmereApiClient {
       return decodeBinaryDeltaResponse(buffer, userId);
     } catch (error) {
       console.error('Failed to fetch snapshot with deltas:', { userId, startTime, endTime }, error);
+      throw error;
+    }
+  }
+
+  async getAllGroups(): Promise<Group[]> {
+    try {
+      const response = await fetch(`${this.baseUrl}/v1/group`, {
+        headers: { 'Accept': 'application/json' },
+      });
+      const data = await this.handleResponse<GetAllGroupsResponse>(response);
+      return data.groups || [];
+    } catch (error) {
+      console.error('Failed to fetch groups:', error);
+      throw error;
+    }
+  }
+
+  async getGroupRankHistory(groupId: string, days: number): Promise<GroupRankPoint[]> {
+    try {
+      const response = await fetch(
+        `${this.baseUrl}/v1/group/${groupId}/snapshot/rank-history?days=${days}`,
+        { headers: { 'Accept': 'application/json' } }
+      );
+      const data = await this.handleResponse<GetGroupRankHistoryResponse>(response);
+      return data.points || [];
+    } catch (error) {
+      console.error('Failed to fetch group rank history:', { groupId, days }, error);
+      throw error;
+    }
+  }
+
+  async getGroupProgress(groupId: string, days: number): Promise<GroupProgress> {
+    try {
+      const response = await fetch(
+        `${this.baseUrl}/v1/group/${groupId}/progress?days=${days}`,
+        { headers: { 'Accept': 'application/json' } }
+      );
+      const data = await this.handleResponse<GetGroupProgressResponse>(response);
+      return data.progress;
+    } catch (error) {
+      console.error('Failed to fetch group progress:', { groupId, days }, error);
+      throw error;
+    }
+  }
+
+  async getGroupGoals(groupId: string): Promise<GroupGoal[]> {
+    try {
+      const response = await fetch(`${this.baseUrl}/v1/group/${groupId}/goal`, {
+        headers: { 'Accept': 'application/json' },
+      });
+      const data = await this.handleResponse<GetGroupGoalsResponse>(response);
+      return data.goals || [];
+    } catch (error) {
+      console.error('Failed to fetch group goals:', { groupId }, error);
       throw error;
     }
   }

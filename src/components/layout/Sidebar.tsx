@@ -1,11 +1,12 @@
 import { NavLink } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import { TrendingUp, Menu, X, CheckCircle2, AlertCircle } from 'lucide-react';
+import { TrendingUp, Users, Menu, X, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useApiHealth } from '@/hooks/useApi';
 
 const navigation = [
   { name: 'Gains Tracker', href: '/', icon: TrendingUp },
+  { name: 'Group Ironman', href: '/groups', icon: Users },
 ];
 
 export function Sidebar() {
