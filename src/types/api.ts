@@ -45,7 +45,6 @@ export type ActivityType =
   | "RIFTS_CLOSED"
   | "COLOSSEUM_GLORY"
   | "COLLECTIONS_LOGGED"
-  // Boss types
   | "ABYSSAL_SIRE"
   | "ALCHEMICAL_HYDRA"
   | "AMOXLIATL"
@@ -197,7 +196,6 @@ export interface GetAllUsersResponse {
   users: User[];
 }
 
-// Categorized activity types for easier filtering
 export const SKILL_ACTIVITY_TYPES: ActivityType[] = [
   "OVERALL",
   "ATTACK",
@@ -320,7 +318,6 @@ export const ACTIVITY_ACTIVITY_TYPES: ActivityType[] = [
   "COLLECTIONS_LOGGED"
 ];
 
-// Delta types - represent changes between snapshots
 export interface SkillDelta {
   activityType: ActivityType;
   name: string;
@@ -413,3 +410,128 @@ export interface GetSnapshotWithDeltasResponse {
   deltas: HiscoreDelta[];
 }
 
+
+export type GroupGameMode = "GROUP_IRONMAN" | "HARDCORE_GROUP_IRONMAN";
+
+export type GroupGoalType = "POSITION" | "GROUP";
+
+export type GroupGoalStatus = "PENDING" | "ACTIVE" | "ACHIEVED" | "CANCELLED";
+
+export const UNRANKED_GROUP_RANK = -1;
+
+export interface Group {
+  id: string;
+  name: string;
+  size: number;
+  gameMode: GroupGameMode;
+  theme: string;
+  discordChannelId: string;
+  trackingStatus: TrackingStatus;
+}
+
+export interface GetAllGroupsResponse {
+  groups: Group[];
+}
+
+export interface GroupMemberSnapshot {
+  runescapeName: string;
+  level: number;
+  experience: number;
+}
+
+export interface GroupSkillSnapshot {
+  activityType: ActivityType;
+  name: string;
+  level: number;
+  experience: number;
+}
+
+export interface GroupHiscoreSnapshot {
+  id: string;
+  groupId: string;
+  timestamp: string; // ISO string
+  rank: number;
+  totalLevel: number;
+  totalExperience: number;
+  prestiged: boolean;
+  members: GroupMemberSnapshot[];
+  skills: GroupSkillSnapshot[];
+}
+
+export interface GetLatestGroupSnapshotResponse {
+  snapshot: GroupHiscoreSnapshot;
+}
+
+export interface GroupRankPoint {
+  timestamp: string; // ISO string
+  rank: number;
+  totalLevel: number;
+  totalExperience: number;
+}
+
+export interface GetGroupRankHistoryResponse {
+  groupId: string;
+  points: GroupRankPoint[];
+}
+
+export interface GroupGoal {
+  id: string;
+  groupId: string;
+  type: GroupGoalType;
+  targetRank?: number;
+  targetGroupName?: string;
+  targetGroupRank?: number;
+  targetGroupRankObservedAt?: string;
+  status: GroupGoalStatus;
+  sequence: number;
+  createdAt: string;
+  startRank?: number;
+  startSnapshotId?: string;
+  startedAt?: string;
+  achievedRank?: number;
+  achievedSnapshotId?: string;
+  achievedAt?: string;
+  announcedAt?: string;
+}
+
+export interface GetGroupGoalsResponse {
+  goals: GroupGoal[];
+}
+
+export interface GroupMemberProgress {
+  runescapeName: string;
+  levelsGained: number;
+  experienceGained: number;
+  level: number;
+  experience: number;
+}
+
+export interface GroupGoalAchievement {
+  goal: GroupGoal;
+  positionsGained: number;
+  contributions: GroupMemberProgress[];
+  nextGoal?: GroupGoal;
+}
+
+export interface GroupProgress {
+  group: Group;
+  rank: number;
+  totalLevel: number;
+  totalExperience: number;
+  prestiged: boolean;
+  asOf: string;
+  hasBaseline: boolean;
+  previousRank?: number;
+  baselineAsOf?: string;
+  positionsGained: number;
+  levelsGained: number;
+  experienceGained: number;
+  members: GroupMemberProgress[];
+  activeGoal?: GroupGoal;
+  positionsToGoal?: number;
+  achievements?: GroupGoalAchievement[];
+}
+
+export interface GetGroupProgressResponse {
+  progress: GroupProgress;
+}
